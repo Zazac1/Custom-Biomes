@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "custombiomes",
+  "version": "${version}",
+  "name": "Custom Biomes",
+  "description": "Edit local biome projects, export Minecraft 26.3 definitions and try surface rules in separate checkerboard or climate test worlds.",
+  "contact": {
+    "homepage": "https://modrinth.com/mod/custom-biomes",
+    "sources": "https://github.com/Zazac1/Custom-Biomes",
+    "issues": "https://github.com/Zazac1/Custom-Biomes/issues"
+  },
+  "authors": ["Zazac1"],
+  "license": "MIT",
+  "icon": "assets/custombiomes/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.zazac1.custombiomes.CustomBiomesMod"],
+    "client": ["fr.zazac1.custombiomes.client.ClientInit"],
+    "modmenu": ["fr.zazac1.custombiomes.client.ModMenuIntegration"]
+  },
+  "mixins": [
+    {"config": "custombiomes.client.mixins.json", "environment": "client"}
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {"modmenu": "*", "customdimensions": "*"}
+}

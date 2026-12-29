@@ -1,0 +1,17 @@
+// Opt-in local packages only. Never invoke or redirect the historical jar tasks.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    if (p.findProperty('mod_id') != 'custombiomes') return
+    if (!(p.version.toString() ==~ /[0-9.]+-ui\.[0-9]+\+26\.3/)) throw new GradleException('Expected a separate -ui.N+26.3 version')
+    ['packageUiCandidate', 'packageUiSources'].each { name ->
+        def sources = name.endsWith('Sources')
+        p.tasks.register(name, Jar) { t ->
+            t.destinationDirectory.set(p.layout.buildDirectory.dir('ui-candidate'))
+            t.archiveFileName.set("custombiomes-${p.version}" + (sources ? '-sources' : '') + '.jar')
+            t.from(p.file('LICENSE')) { rename { 'LICENSE_custombiomes' } }
+            [p.sourceSets.main, p.sourceSets.client].each { code ->
+                t.from(sources ? code.allSource : code.output)
+            }
+        }
+    }
+}

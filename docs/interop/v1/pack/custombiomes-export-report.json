@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "minecraft_version": "26.3",
+  "data_format": 121,
+  "biomes": [
+    {
+      "id": "example:mist_forest",
+      "name": "Forêt de brume",
+      "replaces_existing": false,
+      "custom_surface_not_exported": false,
+      "placement_not_exported": true
+    }
+  ]
+}

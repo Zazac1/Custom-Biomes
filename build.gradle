@@ -1,0 +1,122 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.mod_id }
+
+repositories {
+    maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases/' }
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        custombiomes {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            runDir = 'run-client'
+            vmArgs '-Xmx4G', '-XX:StackShadowPages=32'
+        }
+        server {
+            runDir = 'run-server'
+            programArgs 'nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    if (project.hasProperty('withModMenu')) {
+        clientRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    }
+}
+
+def resourceVersion = project.version.toString()
+processResources {
+    inputs.property 'version', resourceVersion
+    filesMatching('fabric.mod.json') { expand 'version': resourceVersion }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+tasks.named('test') { failOnNoDiscoveredTests = false }
+def licenseName = "LICENSE_${project.mod_id}"
+jar { from('LICENSE') { rename { licenseName } } }
+
+// A separate development mod; neither its classes nor its metadata enter jar/sourcesJar.
+if (project.hasProperty('smokeValidation')) {
+    sourceSets {
+        smoke {
+            compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+        }
+    }
+    tasks.register('verifyBiomeCore', JavaExec) {
+        dependsOn tasks.named('compileSmokeJava')
+        classpath = sourceSets.smoke.runtimeClasspath
+        mainClass = 'fr.zazac1.custombiomes.smoke.BiomeCoreChecks'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+    tasks.register('verifyTutorialTools', JavaExec) {
+        dependsOn tasks.named('compileSmokeJava')
+        classpath = sourceSets.smoke.runtimeClasspath
+        mainClass = 'fr.zazac1.custombiomes.client.tutorial.TutorialToolChecks'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+    tasks.register('verifyMenuLayout', JavaExec) {
+        dependsOn tasks.named('compileSmokeJava')
+        classpath = sourceSets.smoke.runtimeClasspath
+        mainClass = 'fr.zazac1.custombiomes.smoke.MenuLayoutChecks'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+    loom {
+        mods {
+            'custombiomes-smoke' { sourceSet sourceSets.smoke }
+        }
+        runs {
+            smokeClient {
+                client()
+                source sourceSets.smoke
+                runDir = providers.gradleProperty('smokeClientRunDir').getOrElse('run-smoke-client')
+                vmArgs '-Xmx4G', '-XX:StackShadowPages=32'
+                if (project.hasProperty('climateValidation')) vmArgs '-Dcustombiomes.climateValidation=true'
+                if (project.hasProperty('previewValidation')) vmArgs '-Dcustombiomes.previewValidation=true'
+                if (project.hasProperty('previewValidation') || project.hasProperty('boundedUiValidation'))
+                    vmArgs '-Xmx1856m', '-XX:ActiveProcessorCount=2'
+                if (project.hasProperty('worldUiValidation')) vmArgs '-Dcustombiomes.worldUiValidation=true'
+                if (project.hasProperty('guideValidation')) vmArgs '-Dcustombiomes.guideValidation=true'
+                if (project.hasProperty('tutorialToolsValidation')) vmArgs '-Dcustombiomes.tutorialToolsValidation=true'
+                if (project.hasProperty('biomeEditorValidation')) vmArgs '-Dcustombiomes.biomeEditorValidation=true'
+                if (project.hasProperty('betaExportValidation')) vmArgs '-Dcustombiomes.betaExportValidation=true'
+                if (project.hasProperty('worldgenValidation')) vmArgs '-Dcustombiomes.worldgenValidation=true'
+                if (project.hasProperty('partnerValidation')) vmArgs '-Dcustombiomes.partnerValidation=true'
+                programArgs '--width', '1920', '--height', '1080'
+            }
+            smokeServer {
+                server()
+                source sourceSets.smoke
+                runDir = providers.gradleProperty('smokeServerRunDir').getOrElse('run-smoke-server')
+                if (project.hasProperty('biomeEditorValidation')) vmArgs '-Dcustombiomes.biomeEditorValidation=true'
+                if (project.hasProperty('betaExportValidation')) vmArgs '-Dcustombiomes.betaExportValidation=true'
+                if (project.hasProperty('biomeCoreValidation')) vmArgs '-Dcustombiomes.biomeCoreValidation=true'
+                programArgs 'nogui'
+            }
+        }
+    }
+}

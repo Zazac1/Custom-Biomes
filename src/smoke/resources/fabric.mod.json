@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "custombiomes-smoke",
+  "version": "1.0.0",
+  "name": "Custom Biomes isolated startup checks",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.zazac1.custombiomes.smoke.ServerSmoke"],
+    "client": ["fr.zazac1.custombiomes.smoke.ClientSmoke"]
+  },
+  "depends": {"custombiomes": "*"}
+}

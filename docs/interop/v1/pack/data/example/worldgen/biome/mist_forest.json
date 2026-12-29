@@ -1,0 +1,9 @@
+{
+  "attributes": {"minecraft:visual/sky_color": "#778899"},
+  "carvers": ["minecraft:cave"],
+  "downfall": 0.6,
+  "effects": {"water_color": "#55aacc"},
+  "features": [[], [], [], [], [], [], ["minecraft:ore_diamond"]],
+  "has_precipitation": true,
+  "temperature": 1.25
+}

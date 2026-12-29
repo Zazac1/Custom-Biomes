@@ -1,0 +1,19 @@
+// Only for the isolated smoke client. Load production code from the profile's mods folder.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    if (p.findProperty('mod_id') != 'custombiomes') return
+    def profile = p.findProperty('smokeClientRunDir')
+    if (!(profile ==~ /run-smoke-core-[a-z]+-[a-z_]+-[0-9a-f]{8}/)) throw new GradleException('Expected an isolated UI test profile')
+    p.tasks.named('runSmokeClient').configure { t ->
+        t.dependsOn(p.tasks.named("smokeClasses"))
+        def omitted = (p.sourceSets.main.output.files + p.sourceSets.client.output.files).collect { it.canonicalFile }
+        def original = t.classpath.files
+        def kept = original.findAll { !omitted.contains(it.canonicalFile) }
+        if (kept.size() == original.size()) throw new GradleException('Missing production classpath to isolate')
+        t.classpath = p.files(kept)
+        t.doFirst {
+            if (t.classpath.files.any { omitted.contains(it.canonicalFile) }) throw new GradleException('Failed to isolate production classpath')
+            println "Removed ${original.size() - kept.size()} production paths. Loading Custom Biomes from ${profile}/mods"
+        }
+    }
+}
